@@ -117,10 +117,11 @@ jobs:
         if: steps.maj.outputs.change == 'true'
         run: |
           # Prisma : le client est généré avant le build (comme dans les Dockerfile), sinon ses types manquent.
-          # L'URL de base de données factice sert seulement à prisma.config.ts : generate ne s'y connecte pas.
+          # L’URL de base de données factice sert à prisma.config.ts et aux sites qui la lisent au chargement : rien ne s’y connecte au build.
           if node -e "const p=require('./package.json');process.exit(({...p.dependencies,...p.devDependencies}).prisma||({...p.dependencies,...p.devDependencies})['@prisma/client']?0:1)"; then
             echo "Prisma détecté : génération du client."
-            DATABASE_URL="${DATABASE_URL:-postgresql://build:build@localhost:5432/build}" npx prisma generate
+            export DATABASE_URL="${DATABASE_URL:-postgresql://build:build@localhost:5432/build}"
+            npx prisma generate
           fi
           if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
             npm run build
